@@ -1,0 +1,50 @@
+Starting Nodes
+
+python server.py --port=5000
+
+python server.py --port=5001
+
+Send a Message:
+
+$body = @{message="Hello Queue"} | ConvertTo-Json
+$response = Invoke-RestMethod -Uri "http://localhost:5000/queue/test" `
+  -Method Post `
+  -Body $body `
+  -ContentType "application/json"
+
+Write-Host "Message ID: $($response.id)"
+
+Receive Message:
+
+$msg = Invoke-RestMethod -Uri "http://localhost:5000/queue/test"
+$msgId = $msg.id
+Write-Host "Received: $($msg.message) (ID: $($msg.id))"
+
+Acknowledge:
+
+$ackBody = @{id=$msgId} | ConvertTo-Json
+Invoke-RestMethod -Uri "http://localhost:5000/queue/test/ack" `
+  -Method Post `
+  -Body $ackBody `
+  -ContentType "application/json"
+
+
+# After sending a message, stop the server with Ctrl+C
+# Restart it and check messages
+python server.py --port=5000
+Invoke-RestMethod -Uri "http://localhost:5000/queue/test"
+
+
+ Test Replication
+
+# Send to Node 1 (5000)
+$body = @{message="Replication Test"} | ConvertTo-Json
+Invoke-RestMethod -Uri "http://localhost:5000/queue/test" `
+  -Method Post `
+  -Body $body `
+  -ContentType "application/json"
+
+# Retrieve from Node 2 (5001)
+Invoke-RestMethod -Uri "http://localhost:5001/queue/test"
+
+
